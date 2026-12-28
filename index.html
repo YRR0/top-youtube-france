@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Top YouTube France, les nouvelles vidéos du jour</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--fond:#14104a;--carte:#221c6b;--texte:#f4f3ff;--rose:#ff4f9a;--cyan:#4fe3ff}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font:16px/1.5 Figtree,sans-serif;background:var(--fond);color:var(--texte);overflow-x:hidden}
+body::before{content:"";position:fixed;inset:-30%;z-index:-1;background:radial-gradient(circle at 25% 30%,#ff4f9a55,transparent 35%),radial-gradient(circle at 75% 65%,#4fe3ff44,transparent 35%);animation:derive 18s ease-in-out infinite alternate}
+@keyframes derive{to{transform:translate(8%,-6%) rotate(12deg)}}
+header,main,footer{max-width:1100px;margin:auto;padding:24px 16px}
+h1{font:800 clamp(2rem,8vw,5rem)/1.05 Unbounded,sans-serif}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:12px;background:#14104acc;backdrop-filter:blur(12px)}
+button,input{font:inherit;color:inherit;border:2px solid var(--carte);background:transparent;border-radius:99px;padding:8px 18px}
+button{cursor:pointer}
+button[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#14104a;font-weight:600}
+#liste{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));perspective:900px}
+.c{display:block;background:var(--carte);border-radius:18px;padding:12px;color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.c:hover,.c:focus-visible{box-shadow:0 12px 40px #4fe3ff66}
+.c img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:#0003}
+.ch{display:flex;gap:12px;align-items:center}
+.ch img{width:56px;aspect-ratio:1;border-radius:50%}
+.rang{font:800 1.6rem Unbounded,sans-serif;color:var(--cyan);min-width:2.2em}
+.pub{margin:24px 0;text-align:center}
+footer{font-size:.85rem;opacity:.8}footer a{color:var(--cyan)}
+@media(prefers-reduced-motion:reduce){*,body::before{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><h1>Qui a posté aujourd’hui sur YouTube France ?</h1><p id="maj"></p></header>
+<nav>
+<button data-v="videos" aria-pressed="true">Nouvelles vidéos</button>
+<button data-v="chaines" aria-pressed="false">Classement</button>
+<input id="q" type="search" placeholder="Chercher une chaîne" aria-label="Chercher une chaîne">
+</nav>
+<main>
+<div id="liste"></div>
+<!-- Coller ici le bloc AdSense après validation du site -->
+<div class="pub"></div>
+</main>
+<footer>Site indépendant, non affilié à YouTube. Données fournies par les services API YouTube. En l’utilisant, vous acceptez les <a href="https://www.youtube.com/t/terms">conditions d’utilisation de YouTube</a>. Voir les <a href="https://policies.google.com/privacy">règles de confidentialité de Google</a>.</footer>
+<script>
+let d={chaines:[],videos:[]},vue="videos";
+const $=s=>document.querySelector(s);
+const e=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const n=x=>new Intl.NumberFormat("fr-FR",{notation:"compact"}).format(x);
+function affiche(){
+  const q=$("#q").value.toLowerCase();
+  const items=vue=="videos"
+    ?d.videos.filter(v=>v.chaine.toLowerCase().includes(q)).map(v=>`<a class="c" href="${e(v.url)}" target="_blank" rel="noopener"><img loading="lazy" src="${e(v.image)}" alt=""><strong>${e(v.titre)}</strong><br>${e(v.chaine)}, le ${new Date(v.date).toLocaleDateString("fr-FR")}</a>`)
+    :d.chaines.map((c,i)=>({...c,r:i+1})).filter(c=>c.nom.toLowerCase().includes(q)).map(c=>`<a class="c ch" href="${e(c.url)}" target="_blank" rel="noopener"><span class="rang">${c.r}</span><img loading="lazy" src="${e(c.avatar)}" alt=""><span><strong>${e(c.nom)}</strong><br>${n(c.abonnes)} abonnés</span></a>`);
+  $("#liste").innerHTML=items.join("")||"<p>Aucun résultat à afficher.</p>";
+}
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{
+  vue=b.dataset.v;
+  document.querySelectorAll("[data-v]").forEach(x=>x.setAttribute("aria-pressed",x==b));
+  document.startViewTransition?document.startViewTransition(affiche):affiche();
+});
+$("#q").oninput=affiche;
+$("#liste").onpointermove=ev=>{
+  const c=ev.target.closest(".c");if(!c)return;
+  const r=c.getBoundingClientRect();
+  c.style.transform=`rotateY(${((ev.clientX-r.left)/r.width-.5)*10}deg) rotateX(${(.5-(ev.clientY-r.top)/r.height)*10}deg)`;
+};
+$("#liste").onpointerout=ev=>{const c=ev.target.closest(".c");if(c)c.style.transform=""};
+fetch("data.json").then(r=>r.json()).then(j=>{
+  d=j;$("#maj").textContent="Mis à jour le "+new Date(j.maj).toLocaleString("fr-FR");affiche();
+  // Mode tournage pour le Short : ajouter ?demo à l'adresse
+  if(location.search=="?demo")setTimeout(()=>scrollTo({top:document.body.scrollHeight/3,behavior:"smooth"}),1500);
+}).catch(()=>{$("#maj").textContent="Données indisponibles : lancez update.py puis servez le dossier.";affiche()});
+</script>
+</body>
+</html>
