@@ -8,10 +8,14 @@ def api(path, **params):
     with urllib.request.urlopen(url, timeout=30) as r:
         return json.load(r)
 
-handles = [l.strip() for l in open("chaines.txt", encoding="utf-8") if l.startswith("@")]
+# lecture du fichier
+handles = [l.split()[0] for l in open("chaines.txt", encoding="utf-8") if l.startswith(("@", "UC"))]
+
+# appel "channels"
 channels = []
 for h in dict.fromkeys(handles):
-    items = api("channels", part="snippet,statistics,contentDetails", forHandle=h).get("items")
+    items = api("channels", part="snippet,statistics,contentDetails",
+                **({"id": h} if h.startswith("UC") else {"forHandle": h})).get("items")
     if not items:
         print("Introuvable :", h)
         continue
@@ -24,12 +28,13 @@ for h in dict.fromkeys(handles):
         "uploads": c["contentDetails"]["relatedPlaylists"]["uploads"],
     })
 
-top = sorted(channels, key=lambda c: -c["abonnes"])[:100]
+# classement (évite les doublons)
+top = sorted({c["url"]: c for c in channels}.values(), key=lambda c: -c["abonnes"])[:100]
 limite = datetime.now(timezone.utc) - timedelta(hours=48)
 videos = []
 for c in top:
     try:
-        items = api("playlistItems", part="snippet,contentDetails", playlistId=c.pop("uploads"), maxResults=5)["items"]
+        items = api("playlistItems", part="snippet,contentDetails", playlistId="UULF" + c.pop("uploads")[2:], maxResults=5)["items"]
     except Exception as e:
         print("Erreur", c["nom"], type(e).__name__)
         continue
