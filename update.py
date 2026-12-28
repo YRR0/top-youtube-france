@@ -20,6 +20,9 @@ for h in dict.fromkeys(handles):
         print("Introuvable :", h)
         continue
     c = items[0]
+    if c["snippet"]["title"].lower().startswith("bfm"):
+        print("Exclue :", c["snippet"]["title"])
+        continue
     channels.append({
         "nom": c["snippet"]["title"],
         "url": "https://www.youtube.com/channel/" + c["id"],
