@@ -30,6 +30,8 @@ for h in dict.fromkeys(handles):
 
 # classement (évite les doublons)
 top = sorted({c["url"]: c for c in channels}.values(), key=lambda c: -c["abonnes"])[:100]
+# 1 Film & Animation, 10 Musique, 20 Gaming, 22 People & Blogs, 23 Humour, 24 Divertissement, 26 Howto & Style
+CATEGORIES = {"1", "10", "20", "22", "23", "24", "26"}
 limite = datetime.now(timezone.utc) - timedelta(hours=48)
 videos = []
 for c in top:
@@ -42,12 +44,27 @@ for c in top:
         date = v["contentDetails"].get("videoPublishedAt")
         if date and datetime.fromisoformat(date.replace("Z", "+00:00")) >= limite:
             videos.append({
+                "id": v["contentDetails"]["videoId"],
                 "titre": v["snippet"]["title"],
                 "chaine": c["nom"],
                 "date": date,
                 "url": "https://www.youtube.com/watch?v=" + v["contentDetails"]["videoId"],
                 "image": v["snippet"]["thumbnails"].get("medium", {}).get("url", ""),
             })
+
+categories = {}
+for i in range(0, len(videos), 50):
+    try:
+        lots = api("videos", part="snippet", id=",".join(v["id"] for v in videos[i:i+50])).get("items", [])
+    except Exception as e:
+        print("Erreur catégories", type(e).__name__)
+        continue
+    for it in lots:
+        categories[it["id"]] = it["snippet"].get("categoryId")
+
+videos = [v for v in videos if categories.get(v["id"]) in CATEGORIES]
+for v in videos:
+    v.pop("id")
 
 videos.sort(key=lambda v: v["date"], reverse=True)
 with open("data.json", "w", encoding="utf-8") as f:
